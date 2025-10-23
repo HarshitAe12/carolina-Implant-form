@@ -215,10 +215,15 @@ const [submitted, setSubmitted] = useState(false);
    
     setPdfUrl(pdf);
      setSubmitted(true);
+
+     const ghlPayload = {
+  ...jsonData,
+  recaptchaToken: token, 
+};
     
     const ghl_response = await axios.post(
       "https://services.leadconnectorhq.com/hooks/Tr8H09BXSbC2Ngwd2rDJ/webhook-trigger/GhtpaKDPKvJIuIDJRrrn",
-      jsonData
+      ghlPayload
     );
    
 
