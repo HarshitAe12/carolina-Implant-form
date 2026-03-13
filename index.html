@@ -8,7 +8,26 @@
   </head>
   <body>
     <div id="root"></div>
-    <script src="https://www.google.com/recaptcha/enterprise.js?render=6LfKF54rAAAAAEa7Baa_hBfQqcBblO1SKOKNzgjN"></script>
+    <script src="https://www.google.com/recaptcha/enterprise.js?render=6LfKF54rAAAAAEa7Baa_hBfQqcBblO1SKOKNzgjN&badge=inline"></script>
     <script type="module" src="/src/main.jsx"></script>
+ <script>
+      let lastHeight = 0;
+
+      function sendHeight() {
+        const height = document.body.scrollHeight;
+        if (height !== lastHeight) {
+          lastHeight = height;
+          window.parent.postMessage({ height }, "*");
+        }
+      }
+
+    
+      window.addEventListener("load", sendHeight);
+
+     
+      const observer = new MutationObserver(sendHeight);
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+    </script>
+
   </body>
 </html>

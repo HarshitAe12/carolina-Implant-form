@@ -14,19 +14,19 @@ const App = () => {
   const [files, setFiles] = useState([]);
   const [pdfUrl, setPdfUrl] = useState("")
   const [captchaValue, setCaptchaValue] = useState(null);
-const [submitted, setSubmitted] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-    const formatDate = (date) => {
+  const formatDate = (date) => {
     const d = new Date(date);
     const day = String(d.getDate()).padStart(2, "0");
-    const month = String(d.getMonth() + 1).padStart(2, "0"); 
+    const month = String(d.getMonth() + 1).padStart(2, "0");
     const year = d.getFullYear();
     return `${day}-${month}-${year}`;
   };
-      const today = new Date();
-    const [selectedDate, setSelectedDate] = useState(formatDate(today));
-   const handleChange = (e) => {
-    const rawValue = e.target.value; 
+  const today = new Date();
+  const [selectedDate, setSelectedDate] = useState(formatDate(today));
+  const handleChange = (e) => {
+    const rawValue = e.target.value;
     setSelectedDate(formatDate(rawValue));
   };
 
@@ -76,164 +76,168 @@ const [submitted, setSubmitted] = useState(false);
   };
 
 
- const handleSubmit = async () => {
+  const handleSubmit = async () => {
 
 
-  //  if (!captchaValue) {
-  //     alert("Please verify the reCAPTCHA!");
-  //     return;
-  //   }
-  setLoading(true);
-  setErrors({});
-  setGeneralError("");
+    //  if (!captchaValue) {
+    //     alert("Please verify the reCAPTCHA!");
+    //     return;
+    //   }
+    setLoading(true);
+    setErrors({});
+    setGeneralError("");
 
-  const newErrors = {};
+    const newErrors = {};
 
-  const patientName = document.querySelector("input[name='patientName']")?.value.trim();
-  const phone = document.querySelector("input[name='phone']")?.value.trim();
-  const email = document.querySelector("input[name='email']")?.value.trim();
-  const refDoc = document.querySelector("input[name='ref-doctor']")?.value.trim();
-  const refOffice = document.querySelector("input[name='ref-office']")?.value.trim();
+    const patientName = document.querySelector("input[name='patientName']")?.value.trim();
+    const phone = document.querySelector("input[name='phone']")?.value.trim();
+    const email = document.querySelector("input[name='email']")?.value.trim();
+    const refDoc = document.querySelector("input[name='ref-doctor']")?.value.trim();
+    const refOffice = document.querySelector("input[name='ref-office']")?.value.trim();
 
-  if (!patientName) newErrors.patientName = "Patient name is required";
-  if (!phone) newErrors.phone = "Phone number is required";
-  if (!email) newErrors.email = "Email is required";
-  if (!refDoc) newErrors.refDoc = "Referring doctor is required";
-  if (!refOffice) newErrors.refOffice = "Referring office is required";
+    if (!patientName) newErrors.patientName = "Patient name is required";
+    if (!phone) newErrors.phone = "Phone number is required";
+    if (!email) newErrors.email = "Email is required";
+    if (!refDoc) newErrors.refDoc = "Referring doctor is required";
+    if (!refOffice) newErrors.refOffice = "Referring office is required";
 
-  const phoneRegex = /^[0-9]{7,15}$/;
-  if (phone && !phoneRegex.test(phone)) newErrors.phone = "Phone number must contain only digits (7-15 characters)";
+    const phoneRegex = /^[0-9]{7,15}$/;
+    if (phone && !phoneRegex.test(phone)) newErrors.phone = "Phone number must contain only digits (7-15 characters)";
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (email && !emailRegex.test(email)) newErrors.email = "Please enter a valid email address";
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (email && !emailRegex.test(email)) newErrors.email = "Please enter a valid email address";
 
-  if (Object.keys(newErrors).length > 0) {
-    setErrors(newErrors);
-    setGeneralError("Please check the required fields above before submitting.");
-    setLoading(false);
-    return;
-  }
-
-  try {
-      const token = await window.grecaptcha.enterprise.execute(
-      "6LfKF54rAAAAAEa7Baa_hBfQqcBblO1SKOKNzgjN",
-      { action: "submit" }
-    );
-
-    if (!token) {
-      setGeneralError("reCAPTCHA verification failed. Please refresh and try again.");
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      setGeneralError("Please check the required fields above before submitting.");
       setLoading(false);
       return;
     }
 
-    console.log("✅ reCAPTCHA token generated:", token);
+    try {
+      const token = await window.grecaptcha.enterprise.execute(
+        "6LfKF54rAAAAAEa7Baa_hBfQqcBblO1SKOKNzgjN",
+        { action: "submit" }
+      );
 
-    const pdfBlob = await generatePDF();
-
-   
-    const formData = new FormData();
-    formData.append("name", patientName);
-    formData.append("phone", phone);
-    formData.append("email", email);
-    formData.append("pdf", pdfBlob, "doctor-form.pdf");
-
-    files?.forEach((file) => formData.append("attachments", file, file.name));
-
-    const doctor =
-      document.querySelector(".doctor-select input:checked")?.nextSibling?.textContent.trim() || "";
-
-    const callPatientForAppointment =
-      document.querySelector(".patient-info input[type='checkbox']")?.checked || false;
-
-    const reasonsData = Array.from(
-      document.querySelectorAll(".referral-reasons input:checked")
-    ).map((el) => el.parentElement.textContent.trim());
-    const reasons = reasonsData.join(", ");
-
-    const selectedTeeth = Array.from(
-      document.querySelectorAll(".teeth-section input:checked")
-    ).map((el) => el.nextSibling.textContent.trim());
-
-    const rightSide = ['A', 'B', 'C', 'D', 'E', 'T', 'S', 'R', 'Q', 'P'];
-    const leftSide = ['F', 'G', 'H', 'I', 'J', 'O', 'N', 'M', 'L', 'K'];
-
-    const numbers = selectedTeeth.filter((t) => /^[0-9]+$/.test(t));
-    const right = selectedTeeth.filter((t) => rightSide.includes(t));
-    const left = selectedTeeth.filter((t) => leftSide.includes(t));
-
-    const teethOrAreaToBeTreated = {
-      numbers: numbers.join(" "),
-      alphabets: {
-        right: right.join(" "),
-        left: left.join(" ")
+      if (!token) {
+        setGeneralError("reCAPTCHA verification failed. Please refresh and try again.");
+        setLoading(false);
+        return;
       }
-    };
 
-    const comments =
-      document.querySelector(".comments-section div[contenteditable]")?.innerText.trim() || "";
+      console.log(" reCAPTCHA token generated:", token);
 
-    const callBeforeTreatment =
-      Array.from(document.querySelectorAll(".comments-section input[type='checkbox']"))[0]?.checked || false;
+      const pdfBlob = await generatePDF();
+      const url = URL.createObjectURL(pdfBlob);
+      window.open(url);
 
-    const radiographsSent =
-      Array.from(document.querySelectorAll(".comments-section input[type='checkbox']"))[1]?.checked || false;
+      console.log("url from pdf",url)
 
 
-    const jsonData = {
-      doctor,
-      patient: {
-        name: patientName,
-        phone,
-        email,
-        callPatientForAppointment: callPatientForAppointment ? "Yes" : "No"
-      },
-      referral: { doctor: refDoc, office: refOffice, date:formatDate(today)},
-      reasonForReferral: reasons,
-      teethOrAreaToBeTreated,
-      comments,
-      options: {
-        callBeforeTreatment: callBeforeTreatment ? "Yes" : "No",
-        radiographsSent: {
-          sent: radiographsSent ? "Yes" : "No",
-          dateTaken: selectedDate
+      const formData = new FormData();
+      formData.append("name", patientName);
+      formData.append("phone", phone);
+      formData.append("email", email);
+      formData.append("pdf", pdfBlob, "doctor-form.pdf");
+
+      files?.forEach((file) => formData.append("attachments", file, file.name));
+
+      const doctor =
+        document.querySelector(".doctor-select input:checked")?.nextSibling?.textContent.trim() || "";
+
+      const callPatientForAppointment =
+        document.querySelector(".patient-info input[type='checkbox']")?.checked || false;
+
+      const reasonsData = Array.from(
+        document.querySelectorAll(".referral-reasons input:checked")
+      ).map((el) => el.parentElement.textContent.trim());
+      const reasons = reasonsData.join(", ");
+
+      const selectedTeeth = Array.from(
+        document.querySelectorAll(".teeth-section input:checked")
+      ).map((el) => el.nextSibling.textContent.trim());
+
+      const rightSide = ['A', 'B', 'C', 'D', 'E', 'T', 'S', 'R', 'Q', 'P'];
+      const leftSide = ['F', 'G', 'H', 'I', 'J', 'O', 'N', 'M', 'L', 'K'];
+
+      const numbers = selectedTeeth.filter((t) => /^[0-9]+$/.test(t));
+      const right = selectedTeeth.filter((t) => rightSide.includes(t));
+      const left = selectedTeeth.filter((t) => leftSide.includes(t));
+
+      const teethOrAreaToBeTreated = {
+        numbers: numbers.join(" "),
+        alphabets: {
+          right: right.join(" "),
+          left: left.join(" ")
         }
-      },
-    };
+      };
+
+      const comments =
+        document.querySelector(".comments-section div[contenteditable]")?.innerText.trim() || "";
+
+      const callBeforeTreatment =
+        Array.from(document.querySelectorAll(".comments-section input[type='checkbox']"))[0]?.checked || false;
+
+      const radiographsSent =
+        Array.from(document.querySelectorAll(".comments-section input[type='checkbox']"))[1]?.checked || false;
 
 
-    const backendResponse = await axios.post(
-      "https://crm-automation.medrebel.io/upload_pdf_webhook/Tr8H09BXSbC2Ngwd2rDJ/",
-      formData,
-      { headers: { "Content-Type": "multipart/form-data" } }
-    );
+      const jsonData = {
+        doctor,
+        patient: {
+          name: patientName,
+          phone,
+          email,
+          callPatientForAppointment: callPatientForAppointment ? "Yes" : "No"
+        },
+        referral: { doctor: refDoc, office: refOffice, date: formatDate(today) },
+        reasonForReferral: reasons,
+        teethOrAreaToBeTreated,
+        comments,
+        options: {
+          callBeforeTreatment: callBeforeTreatment ? "Yes" : "No",
+          radiographsSent: {
+            sent: radiographsSent ? "Yes" : "No",
+            dateTaken: selectedDate
+          }
+        },
+      };
 
-    if (!(backendResponse?.status === 200 && backendResponse?.data?.media_url[0]?.url)) {
-    setGeneralError("Backend webhook failed or did not return a valid PDF URL.");
+
+      const backendResponse = await axios.post(
+        "https://crm-automation.medrebel.io/upload_pdf_webhook/Tr8H09BXSbC2Ngwd2rDJ/",
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+
+      if (!(backendResponse?.status === 200 && backendResponse?.data?.media_url[0]?.url)) {
+        setGeneralError("Backend webhook failed or did not return a valid PDF URL.");
+      }
+
+      const pdf = backendResponse.data.media_url[0].url;
+
+      setPdfUrl(pdf);
+      setSubmitted(true);
+
+      const ghlPayload = {
+        ...jsonData,
+        recaptchaToken: token,
+      };
+
+      const ghl_response = await axios.post(
+        "https://services.leadconnectorhq.com/hooks/Tr8H09BXSbC2Ngwd2rDJ/webhook-trigger/GhtpaKDPKvJIuIDJRrrn",
+        ghlPayload
+      );
+
+
+    } catch (error) {
+
+      setGeneralError("Failed to submit the form. Please try again.");
+    } finally {
+      setLoading(false);
     }
-
-    const pdf = backendResponse.data.media_url[0].url;
-   
-    setPdfUrl(pdf);
-     setSubmitted(true);
-
-     const ghlPayload = {
-  ...jsonData,
-  recaptchaToken: token, 
-};
-    
-    const ghl_response = await axios.post(
-      "https://services.leadconnectorhq.com/hooks/Tr8H09BXSbC2Ngwd2rDJ/webhook-trigger/GhtpaKDPKvJIuIDJRrrn",
-      ghlPayload
-    );
-   
-
-  } catch (error) {
-    
-    setGeneralError("Failed to submit the form. Please try again.");
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
 
 
@@ -250,7 +254,7 @@ const [submitted, setSubmitted] = useState(false);
         <div className="info">
           <p>
             9920 Kincey Ave, Suite 280
-            <br /> Huntersville, NC 28708
+            <br /> Huntersville, NC 28078
           </p>
           <p>
             (704) 332-3000
@@ -402,7 +406,7 @@ const [submitted, setSubmitted] = useState(false);
           files={files}
           setFiles={setFiles}
           onFilesChange={(selectedFiles) => {
-      
+
 
           }}
         />
@@ -428,20 +432,28 @@ const [submitted, setSubmitted] = useState(false);
           <input type="checkbox" /> Please call me before proceeding with treatment
         </label>
         <label>
-          <input type="checkbox" /> I have sent radiographs for your evaluation. Date taken:
-       
-           <input
-        type="date"
-        onChange={handleChange}
-        style={{ padding: "5px", border: "1px solid #ccc", borderRadius: "4px" }}
-      />
+          <div className='checkbox-dir'>
+            <div>
+
+              <input type="checkbox" />
+
+              I have sent radiographs for your evaluation. Date taken:
+            </div>
+
+
+            <input
+              type="date"
+              onChange={handleChange}
+              style={{ padding: "5px", border: "1px solid #ccc", borderRadius: "4px" }}
+            />
+          </div>
         </label>
       </div>
-            {/* <ReCAPTCHA
+      {/* <ReCAPTCHA
         sitekey="6LfKF54rAAAAAEa7Baa_hBfQqcBblO1SKOKNzgjN" 
         onChange={handleCaptchaChange}
       /> */}
-      <div style={{ textAlign: "center", width: "100%", marginBottom: "2rem" }}>
+      <div style={{ textAlign: "center", width: "100%", marginBottom: "1rem" }}>
         <button
           type="button"
           onClick={handleSubmit}
@@ -456,14 +468,14 @@ const [submitted, setSubmitted] = useState(false);
             fontSize: '20px',
             cursor: loading ? 'not-allowed' : 'pointer',
             transition: 'background-color 0.3s',
-             opacity: (loading || submitted) ? 0.6 : 1,
+            opacity: (loading || submitted) ? 0.6 : 1,
           }}
         >
-         {loading
-    ? "Submitting..."
-    : submitted
-      ? "Form Submitted Successfully"
-      : "Submit Your Application"}
+          {loading
+            ? "Submitting..."
+            : submitted
+              ? "Form Submitted Successfully"
+              : "Submit"}
         </button>
         {loading && <div className="loader"></div>}
         {generalError && <div className="error general-error">{generalError}</div>}
@@ -478,6 +490,48 @@ const [submitted, setSubmitted] = useState(false);
           </a>
         </div>
       )}
+      <div
+        style={{
+          textAlign: "left",
+          width: "calc(100% - 2rem)",
+          margin: "0 1rem 2rem 1rem",
+          wordBreak: "break-word",
+          overflowWrap: "break-word",
+          whiteSpace: "normal",
+          display: "block",
+        }}
+      >
+        <span
+          style={{
+            color: "gray",
+            fontSize: "14px",
+            lineHeight: "1.5",
+            display: "inline-block",
+          }}
+        >
+          This site is protected by reCAPTCHA and the{" "}
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "gray", fontSize: "14px", textDecoration: "underline" }}
+            href="https://policies.google.com/privacy"
+          >
+            Privacy Policy
+          </a>{" "}
+          of Google and{" "}
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ color: "gray", fontSize: "14px", textDecoration: "underline" }}
+            href="https://policies.google.com/terms"
+          >
+            Terms of Service
+          </a>{" "}
+          apply.
+        </span>
+      </div>
+
+
 
     </div>
   );

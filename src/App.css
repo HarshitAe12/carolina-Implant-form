@@ -5,8 +5,18 @@ body {
   background: #f9f9f9;
   color: #333;
 }
+html, body {
+  height: auto;
+  overflow: hidden; 
+}
+.grecaptcha-badge {
+  visibility: hidden !important;
+}
 
 .form-container {
+    height: auto;
+  min-height: fit-content;
+  box-sizing: border-box;
   max-width: 900px;
   margin: 20px auto;
   background: #fff;
@@ -377,8 +387,8 @@ input {
 
 .comments-section label {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 0px;
   margin: 8px 0;
   font-size: 16px;
 }
@@ -458,8 +468,22 @@ input {
   100% { transform: rotate(360deg); }
 }
 
-
+ .checkbox-dir{
+    display: flex;
+     flex-direction: row !important;
+     align-items: center;
+     gap: 1rem;
+  }
 @media screen and (max-width: 600px) {
+  .doctor-select{
+    flex-direction: column !important;
+  align-items: flex-start !important;
+  }
+  .checkbox-dir{
+    display: flex;
+     flex-direction: column !important;
+  align-items: flex-start !important;
+  }
 .logo{
   max-width: 200px !important;
 }
